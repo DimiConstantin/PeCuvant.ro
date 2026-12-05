@@ -1,0 +1,85 @@
+version: "3.9"
+
+# PeCuvant.ro - stack Docker Swarm
+# Pas 1: infrastructura de baza (PostgreSQL, Keycloak, Mailpit).
+
+services:
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: pecuvant
+      POSTGRES_PASSWORD: pecuvant_dev
+      POSTGRES_DB: pecuvant
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # ruleaza o singura data, la prima pornire: creeaza si baza de date a Keycloak
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - net-db
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: start-dev --import-realm
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: pecuvant
+      KC_DB_PASSWORD: pecuvant_dev
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin_dev
+      # Browserul vede Keycloak la localhost:8080, containerele la keycloak:8080.
+      # Cu aceste doua setari, tokenul are mereu emitentul localhost:8080,
+      # dar containerele pot vorbi cu Keycloak pe adresa interna.
+      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    volumes:
+      # realm-ul se importa automat (ca realm-export.json de la laboratorul 6)
+      - ./keycloak/realm-pecuvant.json:/opt/keycloak/data/import/realm-pecuvant.json:ro
+    ports:
+      - "8080:8080"
+    networks:
+      - net-auth
+      - net-db
+      - net-mail
+
+  loan-service:
+    image: pecuvant/loan-service
+    environment:
+      # numele DNS "postgres" si "keycloak" le da Docker (cerinta 8)
+      DATABASE_URL: postgresql+psycopg2://pecuvant:pecuvant_dev@postgres:5432/pecuvant
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      KEYCLOAK_ISSUER: http://localhost:8080/realms/pecuvant
+      KEYCLOAK_REALM: pecuvant
+      KEYCLOAK_CLIENT_ID: loan-service
+      KEYCLOAK_CLIENT_SECRET: loan-service-secret-schimba-ma
+    deploy:
+      replicas: 2
+    ports:
+      # expus doar pentru teste (curl/Postman); frontend-ul va folosi loan-service:5000
+      - "5050:5000"
+    networks:
+      - net-api
+      - net-db
+      - net-auth
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"   # interfata web cu emailurile trimise
+    networks:
+      - net-mail
+
+volumes:
+  pgdata:
+
+# Fiecare serviciu intra doar in retelele de care are nevoie.
+networks:
+  net-api:    # frontend <-> loan-service
+    driver: overlay
+  net-auth:   # cine vorbeste cu Keycloak
+    driver: overlay
+  net-db:     # cine vorbeste cu PostgreSQL
+    driver: overlay
+  net-mail:   # cine trimite emailuri (Mailpit)
+    driver: overlay

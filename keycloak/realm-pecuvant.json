@@ -1,0 +1,175 @@
+{
+    "realm": "pecuvant",
+    "displayName": "PeCuvant.ro",
+    "enabled": true,
+    "registrationAllowed": true,
+    "loginWithEmailAllowed": true,
+    "duplicateEmailsAllowed": false,
+    "verifyEmail": true,
+    "resetPasswordAllowed": true,
+    "accessTokenLifespan": 300,
+    "smtpServer": {
+        "host": "mailpit",
+        "port": "1025",
+        "from": "noreply@pecuvant.ro",
+        "fromDisplayName": "PeCuvant.ro"
+    },
+    "roles": {
+        "realm": [
+            {
+                "name": "vizitator",
+                "description": "Cont autentificat, dar neverificat"
+            },
+            {
+                "name": "user",
+                "description": "Cont verificat: poate fi creditor si debitor"
+            },
+            {
+                "name": "admin",
+                "description": "Administratorul platformei"
+            },
+            {
+                "name": "default-roles-pecuvant",
+                "description": "Rolurile primite automat de orice cont nou",
+                "composite": true,
+                "composites": {
+                    "realm": [
+                        "vizitator"
+                    ],
+                    "client": {
+                        "account": [
+                            "view-profile",
+                            "manage-account"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "defaultRole": {
+        "name": "default-roles-pecuvant"
+    },
+    "clients": [
+        {
+            "clientId": "pecuvant-frontend",
+            "name": "PeCuvant frontend",
+            "enabled": true,
+            "protocol": "openid-connect",
+            "publicClient": false,
+            "secret": "frontend-secret-schimba-ma",
+            "standardFlowEnabled": true,
+            "directAccessGrantsEnabled": true,
+            "redirectUris": [
+                "http://localhost:5000/*"
+            ],
+            "webOrigins": [
+                "http://localhost:5000"
+            ],
+            "attributes": {
+                "post.logout.redirect.uris": "http://localhost:5000/*"
+            }
+        },
+        {
+            "clientId": "loan-service",
+            "name": "loan-service (acces la Admin API)",
+            "enabled": true,
+            "protocol": "openid-connect",
+            "publicClient": false,
+            "secret": "loan-service-secret-schimba-ma",
+            "standardFlowEnabled": false,
+            "directAccessGrantsEnabled": false,
+            "serviceAccountsEnabled": true
+        }
+    ],
+    "users": [
+        {
+            "username": "admin",
+            "enabled": true,
+            "email": "admin@pecuvant.ro",
+            "emailVerified": true,
+            "firstName": "Admin",
+            "lastName": "PeCuvant",
+            "credentials": [
+                {
+                    "type": "password",
+                    "value": "admin123",
+                    "temporary": false
+                }
+            ],
+            "realmRoles": [
+                "default-roles-pecuvant",
+                "admin",
+                "user"
+            ]
+        },
+        {
+            "username": "ana",
+            "enabled": true,
+            "email": "ana@pecuvant.ro",
+            "emailVerified": true,
+            "firstName": "Ana",
+            "lastName": "Popescu",
+            "credentials": [
+                {
+                    "type": "password",
+                    "value": "parola123",
+                    "temporary": false
+                }
+            ],
+            "realmRoles": [
+                "default-roles-pecuvant",
+                "user"
+            ]
+        },
+        {
+            "username": "mihai",
+            "enabled": true,
+            "email": "mihai@pecuvant.ro",
+            "emailVerified": true,
+            "firstName": "Mihai",
+            "lastName": "Ionescu",
+            "credentials": [
+                {
+                    "type": "password",
+                    "value": "parola123",
+                    "temporary": false
+                }
+            ],
+            "realmRoles": [
+                "default-roles-pecuvant",
+                "user"
+            ]
+        },
+        {
+            "username": "ion",
+            "enabled": true,
+            "email": "ion@pecuvant.ro",
+            "emailVerified": true,
+            "firstName": "Ion",
+            "lastName": "Vasile",
+            "credentials": [
+                {
+                    "type": "password",
+                    "value": "parola123",
+                    "temporary": false
+                }
+            ],
+            "realmRoles": [
+                "default-roles-pecuvant",
+                "vizitator"
+            ]
+        },
+        {
+            "username": "service-account-loan-service",
+            "enabled": true,
+            "serviceAccountClientId": "loan-service",
+            "clientRoles": {
+                "realm-management": [
+                    "manage-users",
+                    "view-users",
+                    "query-users"
+                ]
+            }
+        }
+    ]
+}
